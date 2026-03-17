@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scorecard — Week in Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.15);
+    --text: #1A1A18;
+    --muted: #7A7870;
+    --faint: #B8B6B0;
+    --green: #1A6A45;
+    --green-bg: #EBF5EF;
+    --amber: #8A5A00;
+    --amber-bg: #FFF4DE;
+    --red: #8A2A2A;
+    --red-bg: #FCEAEA;
+    --accent: #1A1A18;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Layout ── */
+  .app {
+    max-width: 500px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+    opacity: 0;
+    animation: fadeIn .5s ease forwards .1s;
+  }
+
+  @keyframes fadeIn { to { opacity: 1; } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes countUp { from { opacity:0; } to { opacity:1; } }
+  @keyframes barGrow { from { width: 0; } to { width: var(--w); } }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+
+  /* ── Views ── */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 36px;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .logo em { font-style: italic; color: var(--muted); }
+  .week-chip {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--border);
+    padding: 5px 12px;
+    border-radius: 99px;
+    letter-spacing: .03em;
+  }
+
+  /* ── Setup view ── */
+  .setup-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+  }
+  .setup-sub {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  .metrics-editor { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+
+  .metric-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    animation: slideUp .3s ease forwards;
+    opacity: 0;
+  }
+
+  .metric-input-row input[type="text"] {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: transparent;
+  }
+  .metric-input-row input[type="text"]::placeholder { color: var(--faint); }
+
+  .freq-select {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .remove-btn {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--faint);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    transition: color .15s, background .15s;
+    flex-shrink: 0;
+  }
+  .remove-btn:hover { color: var(--red); background: var(--red-bg); }
+
+  .add-metric-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 13px 16px;
+    cursor: pointer;
+    width: 100%;
+    transition: color .15s, border-color .15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .add-metric-btn:hover { color: var(--text); border-color: var(--text); }
+
+  /* ── Buttons ── */
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    background: var(--text);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+    letter-spacing: .01em;
+  }
+  .btn-primary:hover { opacity: .88; }
+  .btn-primary:active { transform: scale(.99); }
+
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--muted);
+    border-radius: var(--radius-sm);
+    padding: 10px 18px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+  .btn-ghost:hover { border-color: var(--text); color: var(--text); }
+
+  /* ── Check-in view ── */
+  .checkin-header { margin-bottom: 28px; }
+  .checkin-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    letter-spacing: -0.4px;
+    margin-bottom: 6px;
+  }
+  .checkin-sub { font-size: 14px; color: var(--muted); }
+
+  .checkin-items { display: flex; flex-direction: column; gap: 0; margin-bottom: 28px; }
+
+  .checkin-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    animation: slideUp .3s ease forwards;
+    opacity: 0;
+  }
+  .checkin-item:last-child { border-bottom: none; }
+
+  .ci-left { display: flex; flex-direction: column; gap: 2px; }
+  .ci-name { font-size: 15px; font-weight: 400; color: var(--text); }
+  .ci-target { font-size: 12px; color: var(--faint); }
+
+  .ci-counter {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .ci-btn {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .12s, border-color .12s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ci-btn:hover { background: var(--bg); border-color: var(--text); }
+  .ci-val { font-size: 17px; font-weight: 500; min-width: 20px; text-align: center; }
+
+  /* progress bar at top of checkin */
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--text);
+    border-radius: 99px;
+    transition: width .3s ease;
+  }
+
+  /* ── Score view ── */
+  .score-hero {
+    text-align: center;
+    padding: 20px 0 32px;
+    animation: slideUp .4s ease forwards;
+    opacity: 0;
+  }
+  .score-week { font-size: 12px; font-weight: 500; color: var(--faint); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 12px; }
+
+  .score-ring {
+    position: relative;
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 16px;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: var(--border); stroke-width: 8; }
+  .ring-fill {
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 408;
+    stroke-dashoffset: 408;
+    transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1);
+  }
+  .ring-fill.green { stroke: var(--green); }
+  .ring-fill.amber { stroke: #C27B00; }
+  .ring-fill.red { stroke: #C03030; }
+
+  .score-inner {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .score-number {
+    font-family: 'DM Serif Display', serif;
+    font-size: 46px;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+  .score-label { font-size: 12px; color: var(--faint); margin-top: 2px; }
+
+  .score-grade {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 5px 16px;
+    border-radius: 99px;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .grade-a { background: var(--green-bg); color: var(--green); }
+  .grade-b { background: #EEF4FF; color: #1A4A8A; }
+  .grade-c { background: var(--amber-bg); color: var(--amber); }
+  .grade-d { background: var(--red-bg); color: var(--red); }
+
+  .score-tagline { font-size: 15px; color: var(--muted); font-style: italic; font-family: 'DM Serif Display', serif; }
+
+  /* breakdown */
+  .breakdown { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; animation: slideUp .4s ease .15s forwards; opacity: 0; }
+  .breakdown-title { font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 16px; }
+
+  .breakdown-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .breakdown-row:last-child { margin-bottom: 0; }
+  .br-name { font-size: 13px; color: var(--muted); width: 110px; flex-shrink: 0; }
+  .br-bar { flex: 1; height: 4px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .br-fill {
+    height: 100%;
+    border-radius: 99px;
+    width: var(--w, 0%);
+    animation: barGrow .8s cubic-bezier(.4,0,.2,1) forwards;
+  }
+  .br-pct { font-size: 12px; font-weight: 500; color: var(--text); width: 32px; text-align: right; }
+
+  /* trend */
+  .trend-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; animation: slideUp .4s ease .25s forwards; opacity: 0; }
+  .trend-title { font-size: 11px; font-weight: 500; color: var(--faint); letter-spacing: .07em; text-transform: uppercase; margin-bottom: 16px; }
+  .trend-bars { display: flex; align-items: flex-end; gap: 5px; height: 60px; }
+  .t-bar {
+    flex: 1;
+    border-radius: 3px 3px 0 0;
+    min-height: 4px;
+    cursor: default;
+    transition: opacity .15s;
+    position: relative;
+  }
+  .t-bar:hover { opacity: .75; }
+  .t-bar.this-week { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 3px 3px 2px 2px; }
+
+  /* insight */
+  .insight-card {
+    background: var(--text);
+    color: white;
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+    animation: slideUp .4s ease .35s forwards;
+    opacity: 0;
+  }
+  .insight-label { font-size: 11px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase; opacity: .5; margin-bottom: 10px; }
+  .insight-text { font-family: 'DM Serif Display', serif; font-size: 18px; line-height: 1.5; font-style: italic; }
+
+  .score-actions { display: flex; gap: 10px; animation: slideUp .4s ease .45s forwards; opacity: 0; }
+  .score-actions .btn-primary { flex: 2; }
+  .score-actions .btn-ghost { flex: 1; }
+
+  /* ── Nav dots ── */
+  .nav { display: flex; justify-content: center; gap: 8px; margin-bottom: 32px; }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--faint);
+    cursor: pointer;
+    transition: background .2s, transform .2s;
+  }
+  .nav-dot.active { background: var(--text); transform: scale(1.3); }
+
+  /* ── Subtle label ── */
+  .made-with { text-align: center; font-size: 11px; color: var(--faint); margin-top: 40px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SETUP VIEW -->
+  <div class="view active" id="view-setup">
+    <div class="header">
+      <span class="logo">score<em>card</em></span>
+    </div>
+    <h1 class="setup-title">Define what a good week looks like.</h1>
+    <p class="setup-sub">Add the habits and goals that matter to you. You score your week — no algorithm, no judgement.</p>
+
+    <div class="metrics-editor" id="metrics-editor"></div>
+
+    <button class="add-metric-btn" onclick="addMetric()">
+      <span style="font-size:20px;line-height:1">+</span> Add a metric
+    </button>
+
+    <div style="height:24px"></div>
+    <button class="btn-primary" onclick="startCheckin()">Start this week's check-in →</button>
+  </div>
+
+  <!-- CHECK-IN VIEW -->
+  <div class="view" id="view-checkin">
+    <div class="header">
+      <span class="logo">score<em>card</em></span>
+      <span class="week-chip" id="checkin-week-label">Week —</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="checkin-progress" style="width:0%"></div></div>
+    <div class="checkin-header">
+      <h2 class="checkin-title">How did your week go?</h2>
+      <p class="checkin-sub">Be honest. This is only for you.</p>
+    </div>
+    <div class="checkin-items" id="checkin-items"></div>
+    <button class="btn-primary" onclick="calculateScore()">See my score →</button>
+  </div>
+
+  <!-- SCORE VIEW -->
+  <div class="view" id="view-score">
+    <div class="header">
+      <span class="logo">score<em>card</em></span>
+      <span class="week-chip" id="score-week-label">Week —</span>
+    </div>
+
+    <div class="score-hero">
+      <div class="score-week" id="score-week-text">WEEK 1</div>
+      <div class="score-ring">
+        <svg width="160" height="160" viewBox="0 0 160 160">
+          <circle class="ring-track" cx="80" cy="80" r="65"/>
+          <circle class="ring-fill" id="ring-fill" cx="80" cy="80" r="65"/>
+        </svg>
+        <div class="score-inner">
+          <div class="score-number" id="score-display">0</div>
+          <div class="score-label">out of 100</div>
+        </div>
+      </div>
+      <div class="score-grade" id="score-grade">—</div><br>
+      <span class="score-tagline" id="score-tagline">—</span>
+    </div>
+
+    <div class="breakdown" id="breakdown-card">
+      <div class="breakdown-title">Breakdown</div>
+      <div id="breakdown-rows"></div>
+    </div>
+
+    <div class="trend-card" id="trend-card">
+      <div class="trend-title">12-week trend</div>
+      <div class="trend-bars" id="trend-bars"></div>
+    </div>
+
+    <div class="insight-card" id="insight-card">
+      <div class="insight-label">Weekly insight</div>
+      <div class="insight-text" id="insight-text">Calculating your insight...</div>
+    </div>
+
+    <div class="score-actions">
+      <button class="btn-primary" onclick="newWeek()">Start next week →</button>
+      <button class="btn-ghost" onclick="editMetrics()">Edit metrics</button>
+    </div>
+  </div>
+
+  <div class="made-with">scorecard — your week, your rules</div>
+</div>
+
+<script>
+const DEFAULT_METRICS = [
+  { name: 'Training', target: 5, unit: 'sessions' },
+  { name: 'Sleep 7h+', target: 7, unit: 'nights' },
+  { name: 'Deep work', target: 4, unit: 'hours' },
+  { name: 'No junk food', target: 7, unit: 'days' },
+  { name: 'Reading', target: 3, unit: 'sessions' },
+];
+
+let metrics = JSON.parse(localStorage.getItem('sc_metrics') || 'null') || DEFAULT_METRICS.map(m => ({...m}));
+let history = JSON.parse(localStorage.getItem('sc_history') || '[]');
+let currentValues = [];
+
+function getWeekLabel() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const week = Math.ceil(((now - start) / 86400000 + start.getDay() + 1) / 7);
+  return `Week ${week} · ${now.getFullYear()}`;
+}
+
+function saveMetrics() { localStorage.setItem('sc_metrics', JSON.stringify(metrics)); }
+function saveHistory() { localStorage.setItem('sc_history', JSON.stringify(history)); }
+
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ── Setup ──
+function renderSetup() {
+  const editor = document.getElementById('metrics-editor');
+  editor.innerHTML = '';
+  metrics.forEach((m, i) => {
+    const row = document.createElement('div');
+    row.className = 'metric-input-row';
+    row.style.animationDelay = (i * 0.05) + 's';
+    row.innerHTML = `
+      <input type="text" placeholder="e.g. Meditate" value="${m.name}" oninput="metrics[${i}].name=this.value;saveMetrics()">
+      <select class="freq-select" onchange="metrics[${i}].target=+this.value;saveMetrics()">
+        ${[1,2,3,4,5,6,7].map(n=>`<option value="${n}" ${m.target===n?'selected':''}>${n}×</option>`).join('')}
+      </select>
+      <button class="remove-btn" onclick="removeMetric(${i})">×</button>
+    `;
+    editor.appendChild(row);
+  });
+}
+
+function addMetric() {
+  metrics.push({ name: '', target: 5, unit: 'times' });
+  saveMetrics();
+  renderSetup();
+  const inputs = document.querySelectorAll('#metrics-editor input[type=text]');
+  inputs[inputs.length-1].focus();
+}
+
+function removeMetric(i) {
+  if (metrics.length <= 1) return;
+  metrics.splice(i, 1);
+  saveMetrics();
+  renderSetup();
+}
+
+// ── Check-in ──
+function startCheckin() {
+  metrics = metrics.filter(m => m.name.trim());
+  saveMetrics();
+  if (!metrics.length) { addMetric(); return; }
+  currentValues = metrics.map(() => 0);
+  document.getElementById('checkin-week-label').textContent = getWeekLabel();
+  renderCheckin();
+  showView('view-checkin');
+}
+
+function renderCheckin() {
+  const container = document.getElementById('checkin-items');
+  container.innerHTML = '';
+  metrics.forEach((m, i) => {
+    const item = document.createElement('div');
+    item.className = 'checkin-item';
+    item.style.animationDelay = (i * 0.06) + 's';
+    item.innerHTML = `
+      <div class="ci-left">
+        <span class="ci-name">${m.name}</span>
+        <span class="ci-target">Goal: ${m.target}×</span>
+      </div>
+      <div class="ci-counter">
+        <button class="ci-btn" onclick="adjust(${i},-1)">−</button>
+        <span class="ci-val" id="val-${i}">0</span>
+        <button class="ci-btn" onclick="adjust(${i},1)">+</button>
+      </div>
+    `;
+    container.appendChild(item);
+  });
+  updateProgress();
+}
+
+function adjust(i, delta) {
+  currentValues[i] = Math.max(0, Math.min(metrics[i].target * 2, currentValues[i] + delta));
+  document.getElementById('val-'+i).textContent = currentValues[i];
+  document.getElementById('val-'+i).style.animation = 'none';
+  requestAnimationFrame(() => { document.getElementById('val-'+i).style.animation = 'pulse .2s ease'; });
+  updateProgress();
+}
+
+function updateProgress() {
+  const filled = currentValues.filter(v => v > 0).length;
+  const pct = Math.round(filled / metrics.length * 100);
+  document.getElementById('checkin-progress').style.width = pct + '%';
+}
+
+// ── Score ──
+function calculateScore() {
+  const scores = metrics.map((m, i) => Math.min(1, currentValues[i] / m.target));
+  const total = Math.round(scores.reduce((a,b) => a+b, 0) / metrics.length * 100);
+
+  const entry = { week: getWeekLabel(), score: total, breakdown: metrics.map((m,i) => ({ name: m.name, pct: Math.round(scores[i]*100) })) };
+  history.push(entry);
+  if (history.length > 12) history = history.slice(-12);
+  saveHistory();
+
+  document.getElementById('score-week-label').textContent = getWeekLabel();
+  document.getElementById('score-week-text').textContent = `WEEK ${history.length}`;
+
+  renderScoreRing(total);
+  renderBreakdown(entry.breakdown);
+  renderTrend();
+  renderInsight(entry.breakdown, total);
+
+  showView('view-score');
+
+  setTimeout(() => animateNumber(total), 400);
+}
+
+function animateNumber(target) {
+  let n = 0;
+  const el = document.getElementById('score-display');
+  const step = Math.ceil(target / 40);
+  const t = setInterval(() => {
+    n = Math.min(n + step, target);
+    el.textContent = n;
+    if (n >= target) clearInterval(t);
+  }, 25);
+}
+
+function renderScoreRing(score) {
+  const fill = document.getElementById('ring-fill');
+  const circumference = 408;
+  fill.className = 'ring-fill';
+  if (score >= 80) fill.classList.add('green');
+  else if (score >= 55) fill.classList.add('amber');
+  else fill.classList.add('red');
+
+  setTimeout(() => {
+    fill.style.strokeDashoffset = circumference - (circumference * score / 100);
+  }, 300);
+
+  const gradeEl = document.getElementById('score-grade');
+  const tagEl = document.getElementById('score-tagline');
+  let grade, cls, tag;
+  if (score >= 90)      { grade='S'; cls='grade-a'; tag='Exceptional week.'; }
+  else if (score >= 80) { grade='A'; cls='grade-a'; tag='Strong week.'; }
+  else if (score >= 70) { grade='B+'; cls='grade-b'; tag='Solid week.'; }
+  else if (score >= 60) { grade='B'; cls='grade-b'; tag='Decent week.'; }
+  else if (score >= 50) { grade='C'; cls='grade-c'; tag='Room to grow.'; }
+  else                  { grade='D'; cls='grade-d'; tag='Rough week. That\'s data.'; }
+  gradeEl.textContent = grade;
+  gradeEl.className = 'score-grade ' + cls;
+  tagEl.textContent = tag;
+}
+
+function renderBreakdown(breakdown) {
+  const container = document.getElementById('breakdown-rows');
+  container.innerHTML = '';
+  breakdown.sort((a,b) => b.pct - a.pct).forEach(item => {
+    let color = item.pct >= 80 ? '#1A6A45' : item.pct >= 50 ? '#C27B00' : '#C03030';
+    container.innerHTML += `
+      <div class="breakdown-row">
+        <span class="br-name">${item.name}</span>
+        <div class="br-bar"><div class="br-fill" style="--w:${item.pct}%;background:${color}"></div></div>
+        <span class="br-pct">${item.pct}%</span>
+      </div>`;
+  });
+}
+
+function renderTrend() {
+  const container = document.getElementById('trend-bars');
+  container.innerHTML = '';
+  const padded = history.length < 12 ? [...Array(12-history.length).fill(null), ...history] : history.slice(-12);
+  padded.forEach((entry, i) => {
+    const bar = document.createElement('div');
+    bar.className = 't-bar' + (i === padded.length-1 ? ' this-week' : '');
+    if (entry) {
+      const h = Math.round(entry.score * 60 / 100);
+      bar.style.height = Math.max(h, 4) + 'px';
+      bar.style.background = entry.score >= 80 ? '#1A6A45' : entry.score >= 60 ? '#C27B00' : '#C03030';
+      bar.title = `${entry.week}: ${entry.score}/100`;
+    } else {
+      bar.style.height = '4px';
+      bar.style.background = 'var(--border)';
+    }
+    container.appendChild(bar);
+  });
+}
+
+function renderInsight(breakdown, total) {
+  const el = document.getElementById('insight-text');
+  const best = breakdown.reduce((a,b) => a.pct > b.pct ? a : b);
+  const worst = breakdown.reduce((a,b) => a.pct < b.pct ? a : b);
+  const prev = history.length >= 2 ? history[history.length-2].score : null;
+  const trend = prev !== null ? (total > prev ? `Up ${total-prev} points from last week.` : total < prev ? `Down ${prev-total} points from last week.` : 'Same score as last week.') : '';
+
+  let insight;
+  if (total >= 85) insight = `${best.name} was perfect. Keep that standard. ${trend}`;
+  else if (worst.pct === 0) insight = `${worst.name} was completely skipped — that's the one thing worth fixing next week. ${trend}`;
+  else if (best.pct === 100 && worst.pct < 50) insight = `You nailed ${best.name} but ${worst.name} is dragging the score down. One focus area. ${trend}`;
+  else if (total >= 70) insight = `${best.name} is your anchor right now. Bring ${worst.name} up to match it. ${trend}`;
+  else insight = `Rough week. ${worst.name} and ${best.name} tell the real story. Start smaller next week. ${trend}`;
+
+  el.textContent = insight;
+}
+
+function newWeek() {
+  currentValues = metrics.map(() => 0);
+  renderCheckin();
+  showView('view-checkin');
+}
+
+function editMetrics() {
+  renderSetup();
+  showView('view-setup');
+}
+
+// ── Init ──
+renderSetup();
+</script>
+</body>
+</html>
